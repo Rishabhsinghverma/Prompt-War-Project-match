@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProjectMatch — find the teammate you're missing</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --void:#05060E;
+    --space:#0A0E22;
+    --surface:#131737;
+    --surface-2:#191E42;
+    --star:#EDEFFB;
+    --star-soft:#9AA3CC;
+    --nebula:#8B7FFF;
+    --nebula-soft:#8B7FFF22;
+    --comet:#FFC65C;
+    --aurora:#4FE0C4;
+    --mars:#FF6B5E;
+    --line: rgba(237,239,251,0.12);
+    --radius: 6px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:linear-gradient(180deg, var(--void) 0%, var(--space) 45%, #0D1230 100%);
+    color:var(--star);
+    font-family:'Work Sans', sans-serif;
+    line-height:1.5;
+    position:relative;
+    overflow-x:hidden;
+  }
+  h1,h2,h3{ font-family:'Fraunces', serif; font-weight:600; margin:0 0 0.4em 0; letter-spacing:-0.01em; color:var(--star); }
+  .mono{font-family:'IBM Plex Mono', monospace; letter-spacing:0.02em;}
+  a{color:inherit;}
+  .wrap{max-width:1040px; margin:0 auto; padding:0 24px; position:relative; z-index:2;}
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+
+  /* ---------- LIVE COSMIC BACKGROUND ---------- */
+  #cosmic-bg{ position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+  .star{ position:absolute; background:#fff; border-radius:50%; animation:twinkle var(--dur,3s) ease-in-out infinite; animation-delay:var(--delay,0s); }
+  @keyframes twinkle{ 0%,100%{opacity:var(--min-op,0.2);} 50%{opacity:var(--max-op,1);} }
+
+  .sun{
+    position:absolute; top:-90px; right:-90px; width:260px; height:260px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #FFF3D0, #FFC65C 45%, #FF8A3D 75%, transparent 78%);
+    box-shadow:0 0 90px 40px rgba(255,198,92,0.35);
+    animation:sunpulse 6s ease-in-out infinite;
+  }
+  @keyframes sunpulse{ 0%,100%{ box-shadow:0 0 90px 40px rgba(255,198,92,0.30);} 50%{ box-shadow:0 0 120px 55px rgba(255,198,92,0.45);} }
+
+  .orbit{ position:absolute; top:40px; right:40px; border:1px dashed rgba(237,239,251,0.08); border-radius:50%; transform:translate(50%,-50%); }
+  .orbit-1{ width:340px; height:340px; animation:spin 26s linear infinite; }
+  .orbit-2{ width:520px; height:520px; animation:spin 46s linear infinite reverse; }
+  .orbit-3{ width:720px; height:720px; animation:spin 70s linear infinite; }
+  .orbit-4{ width:960px; height:960px; animation:spin 110s linear infinite reverse; }
+  @keyframes spin{ from{ transform:translate(50%,-50%) rotate(0deg);} to{ transform:translate(50%,-50%) rotate(360deg);} }
+  .planet{ position:absolute; top:0; left:50%; transform:translate(-50%,-50%); border-radius:50%; }
+  .planet-1{ width:12px; height:12px; background:radial-gradient(circle at 35% 30%, #C9A6FF, #6A5CE0); box-shadow:0 0 12px rgba(139,127,255,0.7); }
+  .planet-2{ width:18px; height:18px; background:radial-gradient(circle at 35% 30%, #A6FFE9, #2FA98C); box-shadow:0 0 14px rgba(79,224,196,0.6); }
+  .planet-3{ width:10px; height:10px; background:radial-gradient(circle at 35% 30%, #FFD9A6, #C4562A); box-shadow:0 0 10px rgba(255,140,60,0.6); }
+  .planet-4{ width:22px; height:22px; background:radial-gradient(circle at 35% 30%, #FFE9C2, #E0B24A); box-shadow:0 0 16px rgba(224,178,74,0.5); }
+  @media (max-width:700px){ .orbit-3, .orbit-4{ display:none; } .sun{ width:180px; height:180px; } }
+
+  /* ---------- NAV ---------- */
+  nav{ position:sticky; top:0; z-index:100; background:rgba(5,6,14,0.82); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; padding:14px 24px; }
+  .nav-left{ display:flex; align-items:center; gap:14px; }
+  .menu-btn{ background:transparent; border:1px solid var(--line); border-radius:8px; width:38px; height:38px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; }
+  .menu-btn span{ display:block; width:16px; height:2px; background:var(--star); border-radius:2px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-weight:700; font-size:1.1rem; color:var(--star); text-decoration:none; }
+  .logo{ width:30px; height:30px; flex-shrink:0; }
+  .navlinks{ display:flex; gap:24px; font-size:0.92rem; }
+  .navlinks a{ text-decoration:none; color:var(--star-soft); border-bottom:1px solid transparent; }
+  .navlinks a:hover{ border-color:var(--star-soft); color:var(--star); }
+  .navlinks a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible{ outline:2px solid var(--nebula); outline-offset:2px; }
+  .nav-right{ display:flex; gap:10px; }
+  .btn-sm{ font-family:'Work Sans',sans-serif; font-weight:600; font-size:0.85rem; padding:8px 16px; border-radius:100px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--star); }
+  .btn-sm.filled{ background:linear-gradient(135deg, var(--nebula), #6A5CE0); border-color:transparent; color:#fff; }
+
+  /* slide-out menu */
+  #side-menu{
+    position:fixed; top:0; left:0; height:100%; width:280px; background:var(--surface);
+    border-right:1px solid var(--line); z-index:200; transform:translateX(-100%);
+    transition:transform .25s ease; padding:24px; display:flex; flex-direction:column;
+  }
+  #side-menu.open{ transform:translateX(0); }
+  #side-menu .close-btn{ align-self:flex-end; background:transparent; border:none; color:var(--star-soft); font-size:1.3rem; cursor:pointer; }
+  #side-menu a{ display:block; padding:12px 4px; color:var(--star); text-decoration:none; font-size:0.98rem; border-bottom:1px solid var(--line); }
+  #side-menu a:hover{ color:var(--nebula); }
+  #side-menu .credit{ margin-top:auto; padding-top:16px; font-size:0.8rem; color:var(--star-soft); font-style:italic; }
+  #menu-backdrop{ position:fixed; inset:0; background:rgba(5,6,14,0.6); z-index:150; display:none; }
+  #menu-backdrop.open{ display:block; }
+
+  /* auth modal */
+  #auth-modal-backdrop{ position:fixed; inset:0; background:rgba(5,6,14,0.7); z-index:300; display:none; align-items:center; justify-content:center; }
+  #auth-modal-backdrop.open{ display:flex; }
+  .auth-modal{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:28px; max-width:340px; width:90%; text-align:center; }
+  .auth-modal h3{ margin-bottom:8px; }
+  .auth-modal p{ color:var(--star-soft); font-size:0.92rem; margin-bottom:18px; }
+
+  /* ---------- HERO ---------- */
+  header.hero{ padding:80px 0 56px; }
+  .hero-grid{ display:grid; grid-template-columns:1.3fr 0.9fr; gap:40px; align-items:start; }
+  @media (max-width:820px){ .hero-grid{ grid-template-columns:1fr; } }
+  .eyebrow{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--nebula); background:var(--nebula-soft); border:1px solid rgba(139,127,255,0.35); padding:4px 10px; border-radius:100px; margin-bottom:18px; }
+  h1.display{ font-size:clamp(2rem, 4.6vw, 3.2rem); line-height:1.08; background:linear-gradient(180deg, #FFFFFF 20%, #B9BEE8 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub{ font-size:1.05rem; color:var(--star-soft); max-width:52ch; margin-top:14px; }
+  .cta-row{ display:flex; gap:14px; margin-top:28px; flex-wrap:wrap; }
+  .btn{ font-family:'Work Sans',sans-serif; font-weight:600; font-size:0.95rem; padding:12px 22px; border-radius:100px; border:1px solid transparent; cursor:pointer; text-decoration:none; display:inline-block; }
+  .btn-primary{ background:linear-gradient(135deg, var(--nebula), #6A5CE0); color:#fff; box-shadow:0 0 24px rgba(139,127,255,0.35); }
+  .btn-ghost{ background:transparent; color:var(--star); border-color:var(--line); }
+
+  /* social panel filling hero right column */
+  .social-panel{ background:linear-gradient(180deg, var(--surface), var(--space)); border:1px solid var(--line); border-radius:12px; padding:24px; }
+  .social-panel h3{ font-size:1rem; margin-bottom:4px; }
+  .social-panel .hint{ color:var(--star-soft); font-size:0.85rem; margin-bottom:16px; }
+  .social-list{ display:flex; flex-direction:column; gap:10px; }
+  .social-item{ display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:var(--star); background:var(--surface-2); }
+  .social-item:hover{ border-color:var(--nebula); }
+  .social-icon{ width:20px; height:20px; flex-shrink:0; color:var(--nebula); }
+  .social-item .label{ font-weight:600; font-size:0.9rem; }
+  .social-item .handle{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--star-soft); }
+
+  /* ---------- SECTIONS (unchanged core) ---------- */
+  section{ padding:56px 0; }
+  .section-head{ max-width:60ch; margin-bottom:36px; }
+  .section-head .eyebrow{ margin-bottom:10px; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  @media (max-width:800px){ .grid3{ grid-template-columns:1fr; } }
+  .card{ background:linear-gradient(180deg, var(--surface), var(--space)); border:1px solid var(--line); border-radius:var(--radius); padding:24px; }
+  .card .tag{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--comet); text-transform:uppercase; letter-spacing:0.06em; }
+  .card h3{ font-size:1.15rem; margin-top:8px; }
+  .card p{ color:var(--star-soft); font-size:0.95rem; margin:0; }
+
+  .mode-toggle{ display:flex; gap:8px; margin-bottom:28px; flex-wrap:wrap; }
+  .mode-btn{ font-family:'Work Sans',sans-serif; font-weight:600; font-size:0.9rem; padding:10px 18px; border-radius:100px; border:1px solid var(--line); background:var(--surface); color:var(--star-soft); cursor:pointer; }
+  .mode-btn[aria-selected="true"]{ background:linear-gradient(135deg, var(--nebula), #6A5CE0); color:#fff; border-color:transparent; }
+
+  .demo-panel{ background:linear-gradient(180deg, var(--surface), var(--space)); border:1px solid var(--line); border-radius:10px; padding:28px; }
+  .demo-grid{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  @media (max-width:800px){ .demo-grid{ grid-template-columns:1fr; } }
+  label{ font-size:0.82rem; font-weight:600; color:var(--star-soft); display:block; margin:16px 0 6px; }
+  label:first-of-type{ margin-top:0; }
+  input[type=text], textarea, select{ width:100%; padding:10px 12px; border-radius:4px; border:1px solid var(--line); background:var(--surface-2); font-family:'Work Sans',sans-serif; font-size:0.92rem; color:var(--star); }
+  input::placeholder, textarea::placeholder{ color:#6A73A3; }
+  textarea{ resize:vertical; min-height:64px; }
+  .hint{ font-size:0.78rem; color:var(--star-soft); margin-top:4px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; padding:6px 12px; border-radius:100px; border:1px solid var(--line); background:var(--surface-2); cursor:pointer; color:var(--star-soft); transition:background .15s, color .15s, border-color .15s; }
+  .chip.active{ background:var(--nebula); border-color:var(--nebula); color:#fff; }
+  .range-row{ display:flex; align-items:center; gap:12px; }
+  input[type=range]{ flex:1; accent-color:var(--nebula); }
+  .save-note{ font-size:0.78rem; color:var(--aurora); margin-top:10px; height:1em; }
+
+  .match-card{ border:1px solid var(--line); background:var(--surface-2); border-radius:8px; padding:16px 18px; margin-bottom:12px; }
+  .match-top{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .match-name{ font-weight:600; font-size:1rem; color:var(--star); }
+  .match-score{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--nebula); }
+  .match-reason{ color:var(--star-soft); font-size:0.9rem; margin-top:6px; }
+  .idea-callout{ margin-top:10px; background:rgba(255,198,92,0.1); border:1px dashed var(--comet); border-radius:4px; padding:10px 12px; font-size:0.88rem; color:#FFDA9A; }
+  .idea-callout b{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; display:block; margin-bottom:4px; color:var(--comet); }
+  .connect-link{ display:inline-flex; align-items:center; gap:6px; margin-top:12px; font-family:'Work Sans',sans-serif; font-weight:600; font-size:0.84rem; color:var(--aurora); text-decoration:none; border:1px solid rgba(79,224,196,0.4); padding:6px 12px; border-radius:100px; background:rgba(79,224,196,0.08); }
+  .connect-link:hover{ background:rgba(79,224,196,0.18); }
+  .connect-link svg{ width:14px; height:14px; fill:currentColor; }
+  .spotlight{ margin-top:22px; border-left:3px solid var(--nebula); padding:14px 18px; background:rgba(139,127,255,0.08); border-radius:0 8px 8px 0; }
+  .spotlight b{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--nebula); }
+  .spotlight p{ margin:6px 0 0; font-size:0.92rem; color:var(--star); }
+
+  .board{ display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:16px; }
+  .note{ background:linear-gradient(160deg, var(--surface-2), var(--surface)); border:1px solid var(--line); border-radius:8px; padding:16px; font-family:'IBM Plex Mono', monospace; font-size:0.84rem; line-height:1.5; color:var(--star); position:relative; overflow:hidden; }
+  .note::before{ content:''; position:absolute; top:-20px; right:-20px; width:60px; height:60px; border-radius:50%; background:radial-gradient(circle, rgba(139,127,255,0.35), transparent 70%); }
+  .note:nth-child(3n)::before{ background:radial-gradient(circle, rgba(255,198,92,0.3), transparent 70%); }
+  .note:nth-child(3n+2)::before{ background:radial-gradient(circle, rgba(79,224,196,0.3), transparent 70%); }
+  .note .who{ font-family:'Work Sans',sans-serif; font-weight:600; font-size:0.8rem; margin-top:10px; color:var(--star-soft); }
+  .note .topic-tag{ font-size:0.68rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--comet); }
+  .post-idea-form{ display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; align-items:flex-end; }
+  .post-idea-form > div{ flex:1; min-width:180px; }
+  .post-idea-form button{ white-space:nowrap; }
+
+  footer{ padding:40px 0; border-top:1px solid var(--line); color:var(--star-soft); font-size:0.85rem; text-align:center; }
+  footer .credit{ margin-top:6px; font-style:italic; color:var(--star-soft); }
+</style>
+</head>
+<body>
+
+<div id="cosmic-bg">
+  <div class="sun"></div>
+  <div class="orbit orbit-1"><div class="planet planet-1"></div></div>
+  <div class="orbit orbit-2"><div class="planet planet-2"></div></div>
+  <div class="orbit orbit-3"><div class="planet planet-3"></div></div>
+  <div class="orbit orbit-4"><div class="planet planet-4"></div></div>
+  <div id="stars-layer"></div>
+</div>
+
+<div id="menu-backdrop"></div>
+<nav id="side-menu">
+  <button class="close-btn" id="menu-close" aria-label="Close menu">✕</button>
+  <a href="#why">About ProjectMatch</a>
+  <a href="#students">Student mode</a>
+  <a href="#demo">Try the demo</a>
+  <a href="#idea-board">Idea board</a>
+  <a href="#trust">Trust &amp; safety</a>
+  <a href="#">How it works</a>
+  <a href="#">Careers</a>
+  <a href="#">Blog</a>
+  <a href="#">FAQ</a>
+  <a href="#">Contact us</a>
+  <div class="credit">Created by Rishabh Verma</div>
+</nav>
+
+<div id="auth-modal-backdrop">
+  <div class="auth-modal">
+    <h3 id="auth-modal-title">Log in</h3>
+    <p>Accounts aren't live yet — this is a prototype. Full sign-in launches with the real platform.</p>
+    <button class="btn btn-ghost" id="auth-modal-close">Close</button>
+  </div>
+</div>
+
+<nav>
+  <div class="wrap">
+    <div class="nav-left">
+      <button class="menu-btn" id="menu-open" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <a href="#top" class="brand">
+        <svg class="logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="handA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8B7FFF"/><stop offset="100%" stop-color="#6A5CE0"/>
+            </linearGradient>
+            <linearGradient id="handB" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFC65C"/><stop offset="100%" stop-color="#FF8A3D"/>
+            </linearGradient>
+          </defs>
+          <path d="M4 20 L18 20 L24 26 L18 32 L4 32 Q1 26 4 20 Z" fill="url(#handA)"/>
+          <path d="M44 20 L30 20 L24 26 L30 32 L44 32 Q47 26 44 20 Z" fill="url(#handB)"/>
+          <rect x="18" y="22" width="12" height="8" rx="3" fill="#EDEFFB"/>
+        </svg>
+        ProjectMatch
+      </a>
+    </div>
+    <div class="navlinks">
+      <a href="#why">Why</a>
+      <a href="#students">For students</a>
+      <a href="#demo">Try the demo</a>
+      <a href="#trust">Trust</a>
+    </div>
+    <div class="nav-right">
+      <button class="btn-sm" id="login-btn">Log in</button>
+      <button class="btn-sm filled" id="signup-btn">Sign up</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap" id="top">
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow">Team formation, rebuilt</span>
+      <h1 class="display">Someone out there fills the gap on your team — or shares your obsession with the same idea.</h1>
+      <p class="sub">ProjectMatch finds teammates by skill, availability, and interest — not by who's already in your contacts. Student mode matches on topics you're curious about, surfaces what others are already dreaming up, and lets you connect straight to LinkedIn.</p>
+      <div class="cta-row">
+        <a href="#demo" class="btn btn-primary">Try it now →</a>
+        <a href="#students" class="btn btn-ghost">See student features</a>
+      </div>
+    </div>
+    <div class="social-panel">
+      <h3>Follow ProjectMatch</h3>
+      <p class="hint">Updates, launch news, and behind-the-scenes — pick your platform.</p>
+      <div class="social-list">
+        <a class="social-item" href="https://instagram.com/projectmatch" target="_blank" rel="noopener noreferrer">
+          <svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1"/></svg>
+          <span><span class="label">Instagram</span><br><span class="handle">@projectmatch</span></span>
+        </a>
+        <a class="social-item" href="https://x.com/projectmatch" target="_blank" rel="noopener noreferrer">
+          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4l7.2 9.4L4.4 20H7l5-5.6L16 20h4l-7.6-9.9L19.8 4H17l-4.6 5.1L8 4H4z"/></svg>
+          <span><span class="label">X (Twitter)</span><br><span class="handle">@projectmatch</span></span>
+        </a>
+        <a class="social-item" href="https://facebook.com/projectmatch" target="_blank" rel="noopener noreferrer">
+          <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M14 9h3V5h-3c-2.2 0-4 1.8-4 4v2H8v4h2v6h4v-6h3l1-4h-4V9c0-.6.4-1 1-1z"/></svg>
+          <span><span class="label">Facebook</span><br><span class="handle">/projectmatch</span></span>
+        </a>
+        <a class="social-item" href="mailto:hello@projectmatch.app">
+          <svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span><span class="label">Contact us</span><br><span class="handle">hello@projectmatch.app</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="why">
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">Three ways this isn't the usual approach</span></div>
+    <div class="grid3">
+      <div class="card"><div class="tag">Not your network</div><h3>Your contacts aren't your team</h3><p>Asking around only surfaces people you already know — the same five skills, over and over. ProjectMatch searches everyone who's actually available.</p></div>
+      <div class="card"><div class="tag">Not similarity matching</div><h3>Gaps, not duplicates</h3><p>A team of three backend developers doesn't need a fourth. The engine scores candidates against what's missing, not what's already there.</p></div>
+      <div class="card"><div class="tag">Not a black box</div><h3>Every match says why</h3><p>Each suggestion comes with a plain-language reason — which skill it fills, how interests overlap, why it ranked where it did.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="students">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">New: student mode</span>
+      <h2>Built for people who don't have a project yet — just a topic they can't stop thinking about</h2>
+      <p class="sub">Students often aren't missing a skill, they're missing someone who cares about the same subject. Student mode matches on interests and topics first, surfaces the ideas people are floating, and gets you talking on LinkedIn in one click.</p>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="tag">Interest matching</div><h3>Matched on curiosity, not just resume</h3><p>List the topics you want to work in — climate, games, health, AI, design — and get matched with students who picked the same ones, weighted by how strong the overlap is.</p></div>
+      <div class="card"><div class="tag">Idea board</div><h3>See what people are already dreaming up</h3><p>When you search a topic, ProjectMatch surfaces any creative idea a matched student has posted about it — so you're not just meeting a person, you're meeting a starting point.</p></div>
+      <div class="card"><div class="tag">One-click connect</div><h3>Straight to LinkedIn</h3><p>Found your match? Click through to their LinkedIn profile directly from the match card and send the connection request right away.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Try it</span>
+      <h2>The matching engine, live</h2>
+      <p class="sub">Runs entirely in your browser against a small sample dataset. Switch modes to see how student matching differs from team matching.</p>
+    </div>
+
+    <div class="mode-toggle" role="tablist">
+      <button class="mode-btn" role="tab" aria-selected="false" data-mode="team">I'm looking for a team</button>
+      <button class="mode-btn" role="tab" aria-selected="false" data-mode="project">I'm posting a project</button>
+      <button class="mode-btn" role="tab" aria-selected="true" data-mode="student">I'm a student</button>
+    </div>
+
+    <div class="demo-panel" id="panel-student">
+      <div class="demo-grid">
+        <div>
+          <h3 style="font-size:1rem;">Your student profile</h3>
+          <label for="s-name">Name</label>
+          <input type="text" id="s-name" placeholder="e.g. Priya">
+          <label for="s-linkedin">LinkedIn URL <span class="hint">(shown to your matches)</span></label>
+          <input type="text" id="s-linkedin" placeholder="https://www.linkedin.com/in/your-name">
+          <label>Topics you're interested in <span class="hint">(tap to select)</span></label>
+          <div class="chips" id="s-topics"></div>
+          <label for="s-idea">Got an idea already? <span class="hint">(optional — shown to matches)</span></label>
+          <textarea id="s-idea" placeholder="e.g. A campus app that matches unused meal-swipes to students who need them"></textarea>
+          <label for="s-hours">Hours per week: <span id="s-hours-val" class="mono">6</span></label>
+          <div class="range-row"><input type="range" id="s-hours" min="1" max="20" value="6"></div>
+          <div class="save-note" id="s-save-note"></div>
+        </div>
+        <div>
+          <h3 style="font-size:1rem;">Find your match</h3>
+          <p class="hint" style="margin-top:0;">Ranked by shared topics. Found someone? Connect on LinkedIn right from their card.</p>
+          <div id="student-matches"></div>
+          <div class="spotlight" id="student-spotlight" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-panel" id="panel-team" style="display:none;">
+      <div class="demo-grid">
+        <div>
+          <h3 style="font-size:1rem;">Your profile</h3>
+          <label>Name</label>
+          <input type="text" id="t-name" placeholder="e.g. Marcus">
+          <label>Skills <span class="hint">(tap to add, tap again to level up)</span></label>
+          <div class="chips" id="t-skills"></div>
+          <label>Hours per week: <span id="t-hours-val" class="mono">10</span></label>
+          <input type="range" id="t-hours" min="1" max="30" value="10">
+        </div>
+        <div>
+          <h3 style="font-size:1rem;">Open teams with a gap</h3>
+          <div id="team-matches"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-panel" id="panel-project" style="display:none;">
+      <div class="demo-grid">
+        <div>
+          <h3 style="font-size:1rem;">The role you need</h3>
+          <label>Role title</label>
+          <input type="text" id="p-role" placeholder="e.g. UI/UX designer">
+          <label>Required skills <span class="hint">(tap to add)</span></label>
+          <div class="chips" id="p-skills"></div>
+          <label>Minimum hours per week: <span id="p-hours-val" class="mono">5</span></label>
+          <input type="range" id="p-hours" min="1" max="30" value="5">
+        </div>
+        <div>
+          <h3 style="font-size:1rem;">Candidates for this gap</h3>
+          <div id="project-matches"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="idea-board">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The idea board</span>
+      <h2>A corkboard of half-formed ideas, looking for a second person</h2>
+      <p class="sub">Anyone can pin a rough idea to a topic. It's not a pitch deck — it's the thing you'd tell a friend in the hallway, hoping they'd say "wait, I want in."</p>
+    </div>
+    <div class="board" id="idea-board-grid"></div>
+    <div class="post-idea-form">
+      <div><label for="board-topic" style="margin-top:0;">Topic</label><select id="board-topic"></select></div>
+      <div style="flex:2;"><label for="board-idea" style="margin-top:0;">Your idea</label><input type="text" id="board-idea" placeholder="One sentence is enough"></div>
+      <div><label for="board-name" style="margin-top:0;">Your name</label><input type="text" id="board-name" placeholder="e.g. Sam"></div>
+      <button class="btn btn-primary" id="board-post-btn" type="button">Pin it</button>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="wrap">
+    <div class="section-head"><span class="eyebrow">Trust builds up, it isn't assumed</span></div>
+    <div class="grid3">
+      <div class="card"><div class="tag">✓ Verified signals</div><h3>Checked, not assumed</h3><p>GitHub activity, portfolios, LinkedIn history, and coursework links are checked against claimed skills — a soft nudge, not a gate.</p></div>
+      <div class="card"><div class="tag">★ Post-project ratings</div><h3>Rated after the work, not before</h3><p>Teammates rate each other on skill accuracy, reliability, and communication once a project wraps.</p></div>
+      <div class="card"><div class="tag">◔ New members aren't punished</div><h3>No history defaults to neutral</h3><p>First-timers — including first-semester students with no track record yet — still show up in results.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    ProjectMatch — prototype. Demo data, including LinkedIn and social links, is sample only.
+    <div class="credit">Created by Rishabh Verma</div>
+  </div>
+</footer>
+
+<script>
+// ---------- cosmic background: stars ----------
+(function generateStars(){
+  const layer = document.getElementById('stars-layer');
+  const count = 90;
+  for(let i=0;i<count;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    const size = (Math.random()*1.8 + 0.6).toFixed(1);
+    s.style.width = size+'px';
+    s.style.height = size+'px';
+    s.style.top = (Math.random()*100)+'vh';
+    s.style.left = (Math.random()*100)+'vw';
+    s.style.setProperty('--dur', (Math.random()*3 + 2).toFixed(1)+'s');
+    s.style.setProperty('--delay', (Math.random()*4).toFixed(1)+'s');
+    s.style.setProperty('--min-op', (Math.random()*0.25).toFixed(2));
+    s.style.setProperty('--max-op', (0.6 + Math.random()*0.4).toFixed(2));
+    layer.appendChild(s);
+  }
+})();
+
+// ---------- side menu ----------
+const sideMenu = document.getElementById('side-menu');
+const menuBackdrop = document.getElementById('menu-backdrop');
+function openMenu(){ sideMenu.classList.add('open'); menuBackdrop.classList.add('open'); }
+function closeMenu(){ sideMenu.classList.remove('open'); menuBackdrop.classList.remove('open'); }
+document.getElementById('menu-open').addEventListener('click', openMenu);
+document.getElementById('menu-close').addEventListener('click', closeMenu);
+menuBackdrop.addEventListener('click', closeMenu);
+sideMenu.querySelectorAll('a').forEach(a=>a.addEventListener('click', closeMenu));
+
+// ---------- auth modal ----------
+const authBackdrop = document.getElementById('auth-modal-backdrop');
+const authTitle = document.getElementById('auth-modal-title');
+function openAuth(mode){ authTitle.textContent = mode==='signup' ? 'Sign up' : 'Log in'; authBackdrop.classList.add('open'); }
+document.getElementById('login-btn').addEventListener('click', ()=>openAuth('login'));
+document.getElementById('signup-btn').addEventListener('click', ()=>openAuth('signup'));
+document.getElementById('auth-modal-close').addEventListener('click', ()=>authBackdrop.classList.remove('open'));
+authBackdrop.addEventListener('click', e=>{ if(e.target===authBackdrop) authBackdrop.classList.remove('open'); });
+
+// ---------- shared data ----------
+const TOPICS = [
+  {id:'climate', label:'Climate tech', spotlight:"Most student climate projects cluster around carbon tracking apps. Fewer people are touching supply-chain-level tools or climate adaptation for renters and low-income housing — that gap is wide open."},
+  {id:'ai', label:'AI / ML', spotlight:"Chatbot wrappers are everywhere right now. The less-crowded angle is applying small, efficient models to a narrow real task — grading rubrics, accessibility tools, or on-device use — rather than another general assistant."},
+  {id:'health', label:'Health tech', spotlight:"A lot of health projects are symptom trackers. Underexplored: tools for caregivers rather than patients, or closing the loop between a tracked symptom and an actual next action."},
+  {id:'games', label:'Game dev', spotlight:"Most student game jams produce short arcade-style prototypes. Narrative-driven or accessibility-first games (one-handed controls, colorblind-safe design) are rarer and stand out more."},
+  {id:'edtech', label:'EdTech', spotlight:"Flashcard and quiz apps are the default here. Peer-teaching tools, or software that helps study groups actually coordinate, get built far less often."},
+  {id:'fintech', label:'Fintech', spotlight:"Budgeting apps for individuals are saturated. Splitting shared costs for roommates, or financial literacy tools aimed at first-gen students, are less explored."},
+  {id:'social', label:'Social impact', spotlight:"Volunteer-matching platforms are common. Tools that help a single nonprofit run more efficiently internally (scheduling, reporting) are less common and easier to actually finish."},
+  {id:'design', label:'Art & design', spotlight:"Portfolio sites dominate. Collaborative or generative tools that help two artists co-create in real time are a much less crowded lane."},
+];
+
+const STUDENT_SAMPLE = [
+  {name:'Aiko', topics:['climate','design'], hours:5, idea:"A budgeting tool for renters to estimate the real energy-efficiency savings of a place before signing a lease.", linkedin:'https://www.linkedin.com/in/aiko-example'},
+  {name:'Devon', topics:['ai','edtech'], hours:8, idea:"An app that turns a professor's syllabus into a spaced-repetition schedule automatically.", linkedin:'https://www.linkedin.com/in/devon-example'},
+  {name:'Marisol', topics:['health','social'], hours:6, idea:"A shift-swap board for student caregivers juggling class schedules with family care.", linkedin:'https://www.linkedin.com/in/marisol-example'},
+  {name:'Théo', topics:['games','design'], hours:10, idea:null, linkedin:'https://www.linkedin.com/in/theo-example'},
+  {name:'Farah', topics:['fintech','social'], hours:4, idea:"A shared-expense tracker built specifically for roommates splitting irregular costs, not just rent.", linkedin:'https://www.linkedin.com/in/farah-example'},
+  {name:'Bilal', topics:['ai','climate'], hours:12, idea:"A small on-device model that flags high-emissions habits from a phone's own sensor data, no cloud upload.", linkedin:'https://www.linkedin.com/in/bilal-example'},
+  {name:'Noor', topics:['edtech','social'], hours:7, idea:"A tool that helps study groups actually agree on a meeting time instead of a group chat spiral.", linkedin:'https://www.linkedin.com/in/noor-example'},
+  {name:'Kai', topics:['games','ai'], hours:9, idea:null, linkedin:'https://www.linkedin.com/in/kai-example'},
+];
+
+const TEAM_SAMPLE = [
+  {project:'Aurora — climate dashboard', filled:2, total:3, need:'UI/UX designer', reason:"Team has backend + data science covered; the open seat is entirely on design.", contact:'https://www.linkedin.com/in/aurora-team-lead'},
+  {project:'CampusRide — carpool matching', filled:1, total:4, need:'Backend developer', reason:"One frontend dev so far; nobody has picked up the matching-service backend yet.", contact:'https://www.linkedin.com/in/campusride-lead'},
+  {project:'StudyLoop — peer tutoring', filled:3, total:4, need:'Mobile developer', reason:"Web and backend are staffed; no one has mobile experience on the team yet.", contact:'https://www.linkedin.com/in/studyloop-lead'},
+];
+
+const PROJECT_CANDIDATE_SAMPLE = [
+  {name:'Marcus K.', skill:'Backend developer', level:4, hours:10, reason:"Strongest backend proficiency among available candidates this week.", linkedin:'https://www.linkedin.com/in/marcus-example'},
+  {name:'Sam J.', skill:'Data scientist', level:3, hours:8, reason:"Closest available skill match, slightly under your minimum hours.", linkedin:'https://www.linkedin.com/in/sam-example'},
+  {name:'Yuki T.', skill:'UI/UX designer', level:5, hours:15, reason:"Top-rated designer available, well above minimum hours.", linkedin:'https://www.linkedin.com/in/yuki-example'},
+];
+
+const LINKEDIN_ICON = `<svg viewBox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.14 1.45-2.14 2.94v5.66H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>`;
+function linkedinButton(url, label){
+  if(!url) return '';
+  return `<a class="connect-link" href="${url}" target="_blank" rel="noopener noreferrer">${LINKEDIN_ICON}${label||'Connect on LinkedIn'}</a>`;
+}
+function topicLabel(id){ return TOPICS.find(t=>t.id===id)?.label || id; }
+
+// ---------- mode switching ----------
+const modeButtons = document.querySelectorAll('.mode-btn');
+const panels = {team:'panel-team', project:'panel-project', student:'panel-student'};
+modeButtons.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    modeButtons.forEach(b=>b.setAttribute('aria-selected','false'));
+    btn.setAttribute('aria-selected','true');
+    Object.values(panels).forEach(id=>document.getElementById(id).style.display='none');
+    document.getElementById(panels[btn.dataset.mode]).style.display='block';
+  });
+});
+
+// ---------- student mode ----------
+const studentProfile = {name:'', linkedin:'', topics:[], idea:'', hours:6};
+const sTopicsEl = document.getElementById('s-topics');
+TOPICS.forEach(t=>{
+  const chip = document.createElement('button');
+  chip.className='chip'; chip.type='button'; chip.textContent=t.label; chip.dataset.id=t.id;
+  chip.addEventListener('click', ()=>{
+    const idx = studentProfile.topics.indexOf(t.id);
+    if(idx===-1){ studentProfile.topics.push(t.id); chip.classList.add('active'); }
+    else { studentProfile.topics.splice(idx,1); chip.classList.remove('active'); }
+    renderStudentMatches();
+    saveStudentProfile();
+  });
+  sTopicsEl.appendChild(chip);
+});
+document.getElementById('s-name').addEventListener('input', e=>{ studentProfile.name = e.target.value; saveStudentProfile(); });
+document.getElementById('s-linkedin').addEventListener('input', e=>{ studentProfile.linkedin = e.target.value; saveStudentProfile(); });
+document.getElementById('s-idea').addEventListener('input', e=>{ studentProfile.idea = e.target.value; saveStudentProfile(); });
+document.getElementById('s-hours').addEventListener('input', e=>{
+  studentProfile.hours = +e.target.value;
+  document.getElementById('s-hours-val').textContent = e.target.value;
+  saveStudentProfile();
+});
+
+function renderStudentMatches(){
+  const container = document.getElementById('student-matches');
+  const spotlightEl = document.getElementById('student-spotlight');
+  container.innerHTML='';
+  if(studentProfile.topics.length===0){
+    container.innerHTML = '<p class="hint">Pick at least one topic to see matches.</p>';
+    spotlightEl.style.display='none';
+    return;
+  }
+  const scored = STUDENT_SAMPLE.map(s=>{
+    const overlap = s.topics.filter(t=>studentProfile.topics.includes(t));
+    return {...s, overlap, score: overlap.length};
+  }).filter(s=>s.score>0).sort((a,b)=>b.score-a.score || (b.idea?1:0)-(a.idea?1:0));
+
+  if(scored.length===0){
+    container.innerHTML = '<p class="hint">No matches yet for that combination — try a broader topic.</p>';
+  }
+
+  scored.forEach(s=>{
+    const div = document.createElement('div');
+    div.className='match-card';
+    div.innerHTML = `
+      <div class="match-top"><span class="match-name">${s.name}</span><span class="match-score">${s.overlap.length} shared topic${s.overlap.length>1?'s':''}</span></div>
+      <div class="match-reason">Shares interest in ${s.overlap.map(topicLabel).join(', ')} · ${s.hours} hrs/wk</div>
+      ${s.idea ? `<div class="idea-callout"><b>Idea from ${s.name}</b>${s.idea}</div>` : ''}
+      ${linkedinButton(s.linkedin, `Connect with ${s.name}`)}
+    `;
+    container.appendChild(div);
+  });
+
+  const ideaTopic = scored.find(s=>s.idea)?.overlap?.[0];
+  const spotlightTopicId = ideaTopic || studentProfile.topics[0];
+  const topic = TOPICS.find(t=>t.id===spotlightTopicId);
+  if(topic){
+    spotlightEl.style.display='block';
+    spotlightEl.innerHTML = `<b>Topic spotlight — ${topic.label}</b><p>${topic.spotlight}</p>`;
+  }
+}
+
+let saveTimeout;
+function saveStudentProfile(){
+  clearTimeout(saveTimeout);
+  const note = document.getElementById('s-save-note');
+  saveTimeout = setTimeout(async ()=>{
+    try{
+      await window.storage.set('student-profile', JSON.stringify(studentProfile), false);
+      note.textContent = 'saved ✓';
+      setTimeout(()=>note.textContent='', 1500);
+    }catch(e){}
+  }, 300);
+}
+async function loadStudentProfile(){
+  try{
+    const res = await window.storage.get('student-profile', false);
+    if(res && res.value){
+      const data = JSON.parse(res.value);
+      studentProfile.name = data.name||''; studentProfile.linkedin = data.linkedin||'';
+      studentProfile.topics = data.topics||[];
+      studentProfile.idea = data.idea||''; studentProfile.hours = data.hours||6;
+      document.getElementById('s-name').value = studentProfile.name;
+      document.getElementById('s-linkedin').value = studentProfile.linkedin;
+      document.getElementById('s-idea').value = studentProfile.idea;
+      document.getElementById('s-hours').value = studentProfile.hours;
+      document.getElementById('s-hours-val').textContent = studentProfile.hours;
+      [...sTopicsEl.children].forEach(chip=>{
+        if(studentProfile.topics.includes(chip.dataset.id)) chip.classList.add('active');
+      });
+    }
+  }catch(e){}
+  renderStudentMatches();
+}
+loadStudentProfile();
+
+// ---------- idea board ----------
+let boardIdeas = STUDENT_SAMPLE.filter(s=>s.idea).flatMap(s=>s.topics.map(t=>({name:s.name, topic:t, idea:s.idea})))
+  .filter((v,i,arr)=>arr.findIndex(x=>x.name===v.name)===i);
+const boardTopicSelect = document.getElementById('board-topic');
+TOPICS.forEach(t=>{
+  const opt = document.createElement('option'); opt.value=t.id; opt.textContent=t.label;
+  boardTopicSelect.appendChild(opt);
+});
+function renderBoard(){
+  const grid = document.getElementById('idea-board-grid');
+  grid.innerHTML='';
+  boardIdeas.forEach(item=>{
+    const note = document.createElement('div');
+    note.className='note';
+    note.innerHTML = `<div class="topic-tag">${topicLabel(item.topic)}</div>${item.idea}<div class="who">— ${item.name}</div>`;
+    grid.appendChild(note);
+  });
+}
+renderBoard();
+document.getElementById('board-post-btn').addEventListener('click', ()=>{
+  const topic = boardTopicSelect.value;
+  const idea = document.getElementById('board-idea').value.trim();
+  const name = document.getElementById('board-name').value.trim() || 'Anonymous';
+  if(!idea) return;
+  boardIdeas.unshift({name, topic, idea});
+  document.getElementById('board-idea').value='';
+  renderBoard();
+});
+
+// ---------- team mode ----------
+const SKILLS = ['Frontend','Backend','Data science','UI/UX design','Mobile','DevOps','Product'];
+const tSkillsEl = document.getElementById('t-skills');
+const teamProfile = {skills:{}};
+SKILLS.forEach(sk=>{
+  const chip = document.createElement('button');
+  chip.className='chip'; chip.type='button'; chip.textContent=sk;
+  chip.addEventListener('click', ()=>{
+    const lvl = (teamProfile.skills[sk]||0);
+    if(lvl>=5){ delete teamProfile.skills[sk]; chip.classList.remove('active'); chip.textContent=sk; }
+    else{ teamProfile.skills[sk]=lvl+1; chip.classList.add('active'); chip.textContent=`${sk} · L${lvl+1}`; }
+  });
+  tSkillsEl.appendChild(chip);
+});
+document.getElementById('t-hours').addEventListener('input', e=>{ document.getElementById('t-hours-val').textContent = e.target.value; });
+function renderTeamMatches(){
+  const container = document.getElementById('team-matches');
+  container.innerHTML='';
+  TEAM_SAMPLE.forEach(team=>{
+    const div = document.createElement('div');
+    div.className='match-card';
+    div.innerHTML = `
+      <div class="match-top"><span class="match-name">${team.project}</span><span class="match-score">${team.filled}/${team.total} filled</span></div>
+      <div class="match-reason">Open role: ${team.need} — ${team.reason}</div>
+      ${linkedinButton(team.contact, 'Contact team lead')}
+    `;
+    container.appendChild(div);
+  });
+}
+renderTeamMatches();
+
+// ---------- project mode ----------
+const pSkillsEl = document.getElementById('p-skills');
+SKILLS.forEach(sk=>{
+  const chip = document.createElement('button');
+  chip.className='chip'; chip.type='button'; chip.textContent=sk;
+  chip.addEventListener('click', ()=> chip.classList.toggle('active'));
+  pSkillsEl.appendChild(chip);
+});
+document.getElementById('p-hours').addEventListener('input', e=>{ document.getElementById('p-hours-val').textContent = e.target.value; });
+function renderProjectMatches(){
+  const container = document.getElementById('project-matches');
+  container.innerHTML='';
+  PROJECT_CANDIDATE_SAMPLE.forEach(c=>{
+    const div = document.createElement('div');
+    div.className='match-card';
+    div.innerHTML = `
+      <div class="match-top"><span class="match-name">${c.name}</span><span class="match-score">${c.skill} · L${c.level}</span></div>
+      <div class="match-reason">${c.reason}</div>
+      ${linkedinButton(c.linkedin, `Connect with ${c.name}`)}
+    `;
+    container.appendChild(div);
+  });
+}
+renderProjectMatches();
+</script>
+</body>
+</html>
